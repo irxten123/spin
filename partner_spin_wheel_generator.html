@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Partner Spin Wheel - Pemilihan Partner Kerja</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js untuk Efek Suara Roda & Kemenangan -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti untuk Efek Perayaan -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(125deg, #c7d2fe 0%, #fbcfe8 35%, #fde68a 70%, #a7f3d0 100%);
+            background-size: 200% 200%;
+            animation: gradientFlow 14s ease infinite;
+            background-attachment: fixed;
+        }
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Custom Scrollbar untuk daftar panjang */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.45);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #6366f1, #ec4899);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #4f46e5, #db2777);
+        }
+        /* Animasi berdenyut halus pada pointer */
+        @keyframes pointerBounce {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(-6px); }
+        }
+        .pointer-tick {
+            animation: pointerBounce 0.15s ease-in-out;
+        }
+        /* Glow pelangi halus di belakang roda */
+        .rainbow-wheel-glow {
+            background: conic-gradient(from 0deg, #6366f1, #ec4899, #f59e0b, #10b981, #06b6d4, #6366f1);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <!-- Dekorasi Gelembung Warna-Warni Latar Belakang -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-indigo-400/35 blur-3xl"></div>
+        <div class="absolute top-1/4 -right-24 w-96 h-96 rounded-full bg-pink-400/35 blur-3xl"></div>
+        <div class="absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-amber-300/40 blur-3xl"></div>
+        <div class="absolute bottom-10 right-1/4 w-80 h-80 rounded-full bg-emerald-400/30 blur-3xl"></div>
+    </div>
+
+    <!-- Header / Navbar -->
+    <header class="bg-gradient-to-r from-indigo-600/95 via-fuchsia-600/95 to-amber-500/95 backdrop-blur-md border-b border-white/25 sticky top-0 z-30 shadow-lg shadow-fuchsia-900/10 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-xs border border-white/30 flex items-center justify-center text-white shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+                        <path d="M2 12h20"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight leading-none drop-shadow-xs">PartnerSpin</h1>
+                    <p class="text-xs text-white/85 font-medium mt-0.5">Generator Kombinasi & Roda Undian Partner</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Toggle Suara -->
+                <button id="soundToggleBtn" onclick="toggleSound()" class="p-2.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/25 text-white transition flex items-center gap-1.5 text-sm font-medium backdrop-blur-xs" title="Aktifkan/Matikan Suara">
+                    <svg id="soundOnIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="soundOffIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white/60 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                    <span class="hidden sm:inline" id="soundLabel">Suara Aktif</span>
+                </button>
+
+                <!-- Tombol Reset Semua -->
+                <button onclick="confirmResetAll()" class="px-3.5 py-2.5 rounded-xl bg-white text-rose-600 hover:bg-rose-50 font-bold text-sm shadow-sm transition flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notifikasi Toast (Pengganti alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Content Grid -->
+    <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- KOLOM KIRI: Input & Manajemen Peserta (4 Kolom di Desktop) -->
+            <div class="lg:col-span-4 flex flex-col gap-6">
+                
+                <!-- Card Input Nama -->
+                <div class="bg-gradient-to-br from-indigo-100/90 via-purple-100/90 to-pink-100/90 backdrop-blur-md rounded-2xl shadow-lg shadow-indigo-500/10 border-2 border-white/80 p-5 sm:p-6 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+                    <div class="flex items-center justify-between mb-3 pt-1">
+                        <h2 class="text-base font-bold text-indigo-950 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-xs font-extrabold shadow-xs">1</span>
+                            Input Nama Tim / Orang
+                        </h2>
+                        <span id="participantCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/85 text-indigo-700 border border-indigo-200 shadow-2xs">0 Peserta</span>
+                    </div>
+                    <p class="text-xs text-indigo-900/75 mb-3 leading-relaxed font-medium">
+                        Masukkan nama tim atau individu (pisahkan dengan baris baru atau koma). Sistem akan otomatis membentuk semua kemungkinan pasangan unik.
+                    </p>
+
+                    <textarea id="namesInput" rows="5" 
+                        class="w-full rounded-xl border-2 border-white bg-white/80 focus:bg-white focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-200 transition p-3.5 text-sm text-slate-800 placeholder-slate-400 resize-y shadow-inner"
+                        placeholder="Contoh:&#10;Tim Alpha&#10;Tim Beta&#10;Tim Gamma&#10;Tim Delta"></textarea>
+
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button onclick="generateCombinationsFromInput()" class="flex-1 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:via-purple-700 hover:to-pink-700 active:scale-[0.99] text-white font-semibold py-2.5 px-4 rounded-xl text-sm shadow-md shadow-purple-400/30 transition flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                                <polyline points="7.5 4.21 12 6.81 16.5 4.21"/>
+                                <polyline points="7.5 19.79 7.5 14.6 3 12"/>
+                                <polyline points="21 12 16.5 14.6 16.5 19.79"/>
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                                <line x1="12" y1="22.08" x2="12" y2="12"/>
+                            </svg>
+                            Buat Roda Kombinasi
+                        </button>
+                        <button onclick="loadSampleData()" class="bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs shadow-sm transition" title="Isi contoh data">
+                            Contoh Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card Daftar Kemungkinan Pasangan Tersisa -->
+                <div class="bg-gradient-to-br from-emerald-100/90 via-teal-100/90 to-cyan-100/90 backdrop-blur-md rounded-2xl shadow-lg shadow-emerald-500/10 border-2 border-white/80 p-5 sm:p-6 flex flex-col relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500"></div>
+                    <div class="flex items-center justify-between mb-3 pt-1">
+                        <h2 class="text-base font-bold text-emerald-950 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-xs font-extrabold shadow-xs">2</span>
+                            Kemungkinan di Roda
+                        </h2>
+                        <span id="remainingPairsBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/85 text-emerald-700 border border-emerald-200 shadow-2xs">0 Pasangan</span>
+                    </div>
+
+                    <!-- Rumus Info -->
+                    <div id="formulaInfoBox" class="bg-white/75 border border-white rounded-xl p-3 mb-3 text-xs text-emerald-950 flex items-center justify-between shadow-2xs">
+                        <span class="font-medium">Total Kemungkinan Awal:</span>
+                        <span id="totalInitialCombinations" class="font-extrabold text-emerald-700">0</span>
+                    </div>
+
+                    <!-- List Pasangan -->
+                    <div id="remainingPairsList" class="max-h-64 overflow-y-auto pr-1 flex flex-col gap-1.5">
+                        <!-- Diisi via JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- KOLOM TENGAH: Area Spin Wheel (5 Kolom di Desktop) -->
+            <div class="lg:col-span-5 flex flex-col items-center">
+                <div class="bg-gradient-to-b from-white/85 via-pink-50/85 to-indigo-100/85 backdrop-blur-md rounded-3xl shadow-2xl shadow-fuchsia-500/15 border-2 border-white p-5 sm:p-7 w-full flex flex-col items-center relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-indigo-500 via-pink-500 via-amber-400 to-emerald-400"></div>
+                    
+                    <div class="text-center mb-4 pt-1">
+                        <span class="inline-block px-3.5 py-1 rounded-full bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-amber-500 text-white text-xs font-bold tracking-wide uppercase mb-1.5 shadow-sm">✨ Roda Undian Partner ✨</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold bg-gradient-to-r from-indigo-900 via-fuchsia-800 to-rose-800 bg-clip-text text-transparent">Putar untuk Memilih!</h2>
+                    </div>
+
+                    <!-- Container Canvas Roda & Pointer -->
+                    <div id="wheelWrapper" class="relative w-full max-w-[380px] aspect-square my-2 flex items-center justify-center select-none">
+                        <!-- Shadow dekoratif pelangi di belakang roda -->
+                        <div class="absolute inset-1 rounded-full rainbow-wheel-glow opacity-45 blur-xl pointer-events-none"></div>
+                        
+                        <!-- Canvas Spin Wheel -->
+                        <canvas id="wheelCanvas" class="w-full h-full rounded-full shadow-2xl border-4 border-white relative z-10 transition-transform"></canvas>
+
+                        <!-- Tombol Tengah Roda (SPIN) -->
+                        <button id="centerSpinBtn" onclick="spinWheel()" 
+                            class="absolute z-20 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-rose-500 via-fuchsia-600 to-indigo-600 text-white font-display font-extrabold text-sm sm:text-base tracking-wider shadow-xl shadow-fuchsia-500/50 border-4 border-white hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 transition flex items-center justify-center cursor-pointer">
+                            SPIN
+                        </button>
+
+                        <!-- Jarum Penunjuk (Pointer) di Kanan (0 Derajat) -->
+                        <div id="wheelPointer" class="absolute -right-2 sm:-right-3 top-1/2 -translate-y-1/2 z-30 pointer-events-none drop-shadow-md">
+                            <svg width="42" height="36" viewBox="0 0 42 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M2 18L38 3C39.6569 2.30964 41.5 3.52698 41.5 5.32288V30.6771C41.5 32.473 39.6569 33.6904 38 33L2 18Z" fill="#EF4444" stroke="white" stroke-width="2.5"/>
+                                <circle cx="33" cy="18" r="3.5" fill="white"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Aksi Utama di Bawah Roda -->
+                    <div class="w-full mt-5 flex flex-col gap-2.5">
+                        <button id="mainSpinBtn" onclick="spinWheel()" 
+                            class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-amber-500 hover:from-indigo-700 hover:via-fuchsia-700 hover:to-amber-600 active:scale-[0.99] text-white font-display font-bold text-base sm:text-lg shadow-lg shadow-fuchsia-400/30 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center gap-2.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+                                <path d="M21 3v5h-5"/>
+                            </svg>
+                            <span id="spinBtnText">Putar Roda Sekarang</span>
+                        </button>
+                        <p id="wheelStatusText" class="text-center text-xs text-slate-600 font-semibold">
+                            Siap memutar! Setiap pasangan terpilih akan otomatis dihapus.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN: Riwayat Pasangan Terpilih (3 Kolom di Desktop) -->
+            <div class="lg:col-span-3 flex flex-col gap-6">
+                <div class="bg-gradient-to-br from-amber-100/90 via-orange-100/90 to-rose-100/90 backdrop-blur-md rounded-2xl shadow-lg shadow-amber-500/10 border-2 border-white/80 p-5 sm:p-6 flex flex-col h-full relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500"></div>
+                    <div class="flex items-center justify-between mb-3 pt-1">
+                        <h2 class="text-base font-bold text-amber-950 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-xs font-extrabold shadow-xs">3</span>
+                            Partner Terpilih
+                        </h2>
+                        <span id="selectedCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/85 text-amber-700 border border-amber-200 shadow-2xs">0 Terpilih</span>
+                    </div>
+
+                    <p class="text-xs text-amber-950/75 mb-4 leading-relaxed font-medium">
+                        Daftar pasangan yang sudah terpilih. Semua kombinasi lain dari anggota pasangan ini otomatis dihapus dari roda.
+                    </p>
+
+                    <!-- Daftar Riwayat Terpilih -->
+                    <div id="selectedHistoryList" class="flex-1 max-h-[420px] overflow-y-auto pr-1 flex flex-col gap-2.5">
+                        <!-- Diisi via JS -->
+                    </div>
+
+                    <!-- Tombol Salin Hasil -->
+                    <button id="copyResultsBtn" onclick="copySelectedHistory()" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 hidden">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        Salin Daftar Partner Terpilih
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- MODAL PEMENANG / PASANGAN TERPILIH -->
+    <div id="winnerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-2 border-fuchsia-100 text-center transform transition-all scale-95 opacity-0 relative overflow-hidden" id="winnerModalCard">
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-indigo-500 via-pink-500 via-amber-400 to-emerald-400"></div>
+            
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 via-orange-500 to-pink-500 text-white mx-auto flex items-center justify-center shadow-lg shadow-pink-200 mb-4 mt-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                    <path d="M4 22h16"/>
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                </svg>
+            </div>
+
+            <span class="text-xs font-bold uppercase tracking-wider text-fuchsia-600 bg-gradient-to-r from-indigo-50 to-pink-50 border border-pink-200 px-3.5 py-1 rounded-full">🎉 Partner Kerja Terpilih! 🎉</span>
+            
+            <div class="my-5 p-4 rounded-2xl bg-gradient-to-br from-indigo-50 via-pink-50/70 to-amber-50 border border-pink-200/80 shadow-inner">
+                <div id="winnerPartner1" class="text-xl sm:text-2xl font-display font-extrabold text-indigo-900 break-words">Tim Alpha</div>
+                <div class="my-1.5 flex items-center justify-center gap-2">
+                    <span class="h-px w-8 bg-pink-300"></span>
+                    <span class="text-xs font-extrabold text-white bg-gradient-to-r from-fuchsia-500 to-amber-500 px-3 py-0.5 rounded-full shadow-xs">&amp; PARTNER</span>
+                    <span class="h-px w-8 bg-pink-300"></span>
+                </div>
+                <div id="winnerPartner2" class="text-xl sm:text-2xl font-display font-extrabold text-fuchsia-900 break-words">Tim Beta</div>
+            </div>
+
+            <p class="text-xs text-slate-500 mb-6 leading-relaxed">
+                Pasangan ini beserta <strong>semua kombinasi lain</strong> yang mengandung <span id="winnerRemovedNames" class="font-semibold text-slate-700">kedua peserta ini</span> telah otomatis dihapus dari roda putar.
+            </p>
+
+            <button onclick="closeWinnerModal()" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-pink-600 hover:from-indigo-700 hover:via-fuchsia-700 hover:to-pink-700 text-white font-bold text-sm sm:text-base shadow-md shadow-fuchsia-200 transition">
+                Lanjutkan &amp; Perbarui Roda
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI RESET (Pengganti confirm()) -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Reset Semua Data?</h3>
+            <p class="text-xs text-slate-500 mb-5 leading-relaxed">
+                Semua daftar nama, kombinasi roda putar, dan riwayat partner terpilih akan dihapus.
+            </p>
+            <div class="flex gap-2.5">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                    Batal
+                </button>
+                <button onclick="executeResetAll()" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm shadow-rose-200 transition">
+                    Ya, Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * STATE MANAGEMENT APLIKASI
+         */
+        let participants = [];          // Daftar nama tim/orang unik
+        let remainingPairs = [];        // Daftar objek { id, p1, p2, label, color } yang ada di roda
+        let selectedHistory = [];       // Daftar pasangan yang sudah terpilih
+        let totalInitialPairs = 0;      // Jumlah kombinasi awal C(n, 2)
+
+        // State Animasi Roda
+        let currentAngle = 0;           // Sudut rotasi roda saat ini (radian)
+        let isSpinning = false;         // Status apakah roda sedang berputar
+        let lastTickIndex = -1;         // Indeks segmen terakhir untuk memicu efek suara klik
+        // Palet Warna Cerah, Vibran & Pelangi untuk Segmen Roda
+        const WHEEL_COLORS = [
+            '#FF3B6B', // Vibrant Coral Pink
+            '#FF8A00', // Bright Tangerine Orange
+            '#FACC15', // Sunny Gold Yellow
+            '#10B981', // Vivid Emerald Green
+            '#06B6D4', // Electric Cyan
+            '#3B82F6', // Royal Bright Blue
+            '#8B5CF6', // Electric Violet
+            '#EC4899', // Hot Magenta
+            '#14B8A6', // Tropical Teal
+            '#F97316', // Sunset Orange
+            '#6366F1', // Indigo Spark
+            '#84CC16', // Fresh Lime Green
+            '#E11D48', // Ruby Crimson
+            '#0EA5E9'  // Sky Azure
+        ];
+
+        // Inisialisasi Sintesis Suara dengan Tone.js
+        let tickSynth = null;
+        let winSynth = null;
+
+        function initAudio() {
+            if (!tickSynth && typeof Tone !== 'undefined') {
+                tickSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.01,
+                    octaves: 2,
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 }
+                }).toDestination();
+                tickSynth.volume.value = -12;
+
+                winSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.3, sustain: 0.2, release: 0.8 }
+                }).toDestination();
+                winSynth.volume.value = -8;
+            }
+        }
+
+        function playTickSound() {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                if (tickSynth) tickSynth.triggerAttackRelease('C5', '32n');
+            } catch (e) {
+                // Abaikan jika browser memblokir autoplay audio sebelum interaksi
+            }
+        }
+
+        function playWinSound() {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                if (winSynth) {
+                    const now = Tone.now();
+                    winSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                    winSynth.triggerAttackRelease(['E5', 'G5', 'C6'], '4n', now + 0.15);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const onIcon = document.getElementById('soundOnIcon');
+            const offIcon = document.getElementById('soundOffIcon');
+            const label = document.getElementById('soundLabel');
+
+            if (soundEnabled) {
+                onIcon.classList.remove('hidden');
+                offIcon.classList.add('hidden');
+                label.textContent = 'Suara Aktif';
+                showToast('Efek suara diaktifkan', 'info');
+            } else {
+                onIcon.classList.add('hidden');
+                offIcon.classList.remove('hidden');
+                label.textContent = 'Suara Mati';
+                showToast('Efek suara dimatikan', 'info');
+            }
+        }
+
+        /**
+         * NOTIFIKASI TOAST (Pengganti alert)
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                info: 'bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-500 text-white border-amber-400',
+                error: 'bg-rose-600 text-white border-rose-500'
+            };
+
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            // Animasi masuk
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Hilang otomatis setelah 3 detik
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        /**
+         * LOGIKA KOMBINASI PASANGAN C(n, 2)
+         */
+        function generateCombinationsFromInput() {
+            if (isSpinning) {
+                showToast('Tunggu roda selesai berputar!', 'warning');
+                return;
+            }
+
+            const rawText = document.getElementById('namesInput').value;
+            // Pisahkan berdasarkan enter (baris baru) atau koma, lalu bersihkan spasi
+            const parsedNames = rawText
+                .split(/[\n,]+/)
+                .map(name => name.trim())
+                .filter(name => name.length > 0);
+
+            // Hapus duplikat nama (case-insensitive check sambil mempertahankan kapitalisasi awal)
+            const uniqueNames = [];
+            const seenLower = new Set();
+            for (const name of parsedNames) {
+                const lower = name.toLowerCase();
+                if (!seenLower.has(lower)) {
+                    seenLower.add(lower);
+                    uniqueNames.push(name);
+                }
+            }
+
+            if (uniqueNames.length < 2) {
+                showToast('Masukkan minimal 2 nama tim/orang yang berbeda!', 'error');
+                return;
+            }
+
+            participants = uniqueNames;
+            remainingPairs = [];
+            selectedHistory = [];
+            currentAngle = 0;
+
+            // Bangkitkan semua kombinasi pasangan unik: n * (n - 1) / 2
+            let pairIndex = 0;
+            for (let i = 0; i < participants.length; i++) {
+                for (let j = i + 1; j < participants.length; j++) {
+                    // Pilih warna agar tidak bersebelahan dengan warna yang sama
+                    let colorIdx = pairIndex % WHEEL_COLORS.length;
+                    remainingPairs.push({
+                        id: `pair-${pairIndex}-${Date.now()}`,
+                        p1: participants[i],
+                        p2: participants[j],
+                        label: `${participants[i]} & ${participants[j]}`,
+                        color: WHEEL_COLORS[colorIdx]
+                    });
+                    pairIndex++;
+                }
+            }
+
+            // Hindari warna pertama dan terakhir sama jika jumlah segmen > 1
+            if (remainingPairs.length > 1 && remainingPairs[0].color === remainingPairs[remainingPairs.length - 1].color) {
+                remainingPairs[remainingPairs.length - 1].color = WHEEL_COLORS[1];
+            }
+
+            // Acak posisi segmen pada roda (Fisher-Yates Shuffle) agar lebih natural
+            for (let i = remainingPairs.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [remainingPairs[i], remainingPairs[j]] = [remainingPairs[j], remainingPairs[i]];
+            }
+
+            totalInitialPairs = remainingPairs.length;
+
+            updateUI();
+            drawWheel();
+            showToast(`Berhasil membuat ${totalInitialPairs} kombinasi pasangan dari ${participants.length} peserta!`, 'success');
+        }
+
+        function loadSampleData() {
+            if (isSpinning) return;
+            const sample = [
+                'Tim Garuda',
+                'Tim Rajawali',
+                'Tim Elang',
+                'Tim Harimau',
+                'Tim Komodo'
+            ];
+            document.getElementById('namesInput').value = sample.join('\n');
+            generateCombinationsFromInput();
+        }
+
+        /**
+         * RENDER CANVAS SPIN WHEEL (RESPONSIF & RETINA-READY)
+         */
+        function resizeCanvas() {
+            const canvas = document.getElementById('wheelCanvas');
+            const wrapper = document.getElementById('wheelWrapper');
+            if (!canvas || !wrapper) return;
+
+            const size = wrapper.clientWidth;
+            // Cegah error jika container belum dirender atau memiliki ukuran 0
+            if (size <= 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            drawWheel();
+        }
+
+        function drawWheel() {
+            const canvas = document.getElementById('wheelCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const size = canvas.width / dpr;
+            const center = size / 2;
+            const radius = center - 4; // Margin kecil untuk border
+
+            // Jangan lanjutkan menggambar jika radius tidak valid (<= 0)
+            if (radius <= 0) return;
+
+            ctx.clearRect(0, 0, size, size);
+
+            const numSegments = remainingPairs.length;
+
+            // Tampilan Kosong / Semua Pasangan Sudah Terpilih
+            if (numSegments === 0) {
+                ctx.beginPath();
+                ctx.arc(center, center, radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#F1F5F9';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.stroke();
+
+                ctx.fillStyle = '#64748B';
+                ctx.font = '600 14px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                if (totalInitialPairs > 0) {
+                    ctx.fillText('Semua kombinasi telah terpilih!', center, center - 48);
+                    ctx.font = '400 12px Inter, sans-serif';
+                    ctx.fillText('Klik "Buat Roda Kombinasi" untuk mengulang.', center, center + 52);
+                } else {
+                    ctx.fillText('Belum ada data kombinasi', center, center - 52);
+                    ctx.font = '400 12px Inter, sans-serif';
+                    ctx.fillText('Masukkan nama di panel kiri', center, center + 52);
+                }
+                return;
+            }
+
+            const arcAngle = (Math.PI * 2) / numSegments;
+
+            // Gambar Setiap Segmen Roda
+            for (let i = 0; i < numSegments; i++) {
+                const startAngle = currentAngle + i * arcAngle;
+                const endAngle = startAngle + arcAngle;
+                const pair = remainingPairs[i];
+
+                // 1. Gambar Juring (Slice)
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = pair.color;
+                ctx.fill();
+
+                // Garis pemisah antar segmen
+                ctx.lineWidth = numSegments > 30 ? 1 : 2;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.stroke();
+
+                // 2. Gambar Teks Pasangan di Dalam Segmen
+                ctx.save();
+                ctx.translate(center, center);
+                ctx.rotate(startAngle + arcAngle / 2);
+
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#FFFFFF';
+
+                // Sesuaikan ukuran font berdasarkan jumlah segmen & lebar layar
+                let fontSize = 14;
+                if (numSegments > 36) fontSize = 8.5;
+                else if (numSegments > 24) fontSize = 10;
+                else if (numSegments > 15) fontSize = 11.5;
+                else if (numSegments > 8) fontSize = 13;
+                else fontSize = 14.5;
+
+                // Skalakan sedikit jika layar kecil
+                if (size < 320) fontSize *= 0.85;
+
+                ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+
+                // Potong teks jika terlalu panjang agar tidak menabrak tombol tengah
+                const maxTextWidth = radius * 0.62;
+                let displayText = pair.label;
+                if (ctx.measureText(displayText).width > maxTextWidth) {
+                    while (ctx.measureText(displayText + '...').width > maxTextWidth && displayText.length > 3) {
+                        displayText = displayText.slice(0, -1);
+                    }
+                    displayText += '...';
+                }
+
+                // Efek bayangan teks tipis agar sangat kontras
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+                ctx.shadowBlur = 3;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 1;
+
+                ctx.fillText(displayText, radius - 16, 0);
+                ctx.restore();
+            }
+
+            // Ring luar dekoratif
+            ctx.beginPath();
+            ctx.arc(center, center, radius, 0, Math.PI * 2);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.stroke();
+        }
+
+        /**
+         * LOGIKA PUTARAN RODA (SPIN ANIMATION & EASING)
+         */
+        function spinWheel() {
+            if (isSpinning) return;
+
+            if (remainingPairs.length === 0) {
+                showToast('Tidak ada kombinasi tersisa di roda! Silakan input nama terlebih dahulu.', 'warning');
+                return;
+            }
+
+            // Jika hanya tersisa 1 pasangan, tetap putar sebentar agar seru sebelum terpilih
+            isSpinning = true;
+            updateButtonsState();
+
+            // Pastikan AudioContext aktif setelah interaksi pengguna
+            try {
+                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+            } catch (e) {}
+
+            // Tentukan durasi putaran (4 - 5.5 detik) dan total sudut rotasi acak
+            const spinDuration = 4200 + Math.random() * 1200; // ms
+            const extraSpins = (5 + Math.floor(Math.random() * 4)) * Math.PI * 2; // 5 sampai 8 putaran penuh
+            const randomOffset = Math.random() * Math.PI * 2;
+            
+            const startAngle = currentAngle;
+            const targetAngle = startAngle + extraSpins + randomOffset;
+            const startTime = performance.now();
+
+            const numSegments = remainingPairs.length;
+            const arcAngle = (Math.PI * 2) / numSegments;
+
+            function animateSpin(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / spinDuration, 1);
+
+                // Quartic Ease-Out: melambat secara sangat halus di akhir
+                const easeOut = 1 - Math.pow(1 - progress, 4);
+                currentAngle = startAngle + (targetAngle - startAngle) * easeOut;
+
+                // Deteksi perpindahan segmen di bawah pointer (sudut 0 radian / arah jam 3) untuk efek suara tick
+                const normalizedAngle = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                const pointerAngle = (Math.PI * 2 - normalizedAngle) % (Math.PI * 2);
+                const currentSegIndex = Math.floor(pointerAngle / arcAngle) % numSegments;
+
+                if (currentSegIndex !== lastTickIndex) {
+                    lastTickIndex = currentSegIndex;
+                    playTickSound();
+                    
+                    // Animasi kecil pada jarum pointer
+                    const pointerEl = document.getElementById('wheelPointer');
+                    pointerEl.classList.remove('pointer-tick');
+                    void pointerEl.offsetWidth; // trigger reflow
+                    pointerEl.classList.add('pointer-tick');
+                }
+
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateSpin);
+                } else {
+                    // Putaran Selesai!
+                    isSpinning = false;
+                    handleWinnerSelection(currentSegIndex);
+                }
+            }
+
+            requestAnimationFrame(animateSpin);
+        }
+
+        /**
+         * PENANGANAN PEMENANG & PENGHAPUSAN DARI RODA
+         */
+        function handleWinnerSelection(winnerIndex) {
+            const chosenPair = remainingPairs[winnerIndex];
+            if (!chosenPair) return;
+
+            // 1. Tambahkan ke riwayat terpilih
+            const selectionRecord = {
+                ...chosenPair,
+                order: selectedHistory.length + 1,
+                timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            };
+            selectedHistory.unshift(selectionRecord); // Terbaru di atas
+
+            // 2. HAPUS pasangan terpilih beserta SEMUA opsi kombinasi lain yang mengandung p1 atau p2
+            const selectedMember1 = chosenPair.p1.toLowerCase();
+            const selectedMember2 = chosenPair.p2.toLowerCase();
+            const beforeCount = remainingPairs.length;
+
+            remainingPairs = remainingPairs.filter(pair => {
+                const m1 = pair.p1.toLowerCase();
+                const m2 = pair.p2.toLowerCase();
+                const hasMember1 = (m1 === selectedMember1 || m2 === selectedMember1);
+                const hasMember2 = (m1 === selectedMember2 || m2 === selectedMember2);
+                return !hasMember1 && !hasMember2;
+            });
+
+            const removedCount = beforeCount - remainingPairs.length;
+
+            // 3. Efek suara & Confetti
+            playWinSound();
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 80,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#4F46E5', '#10B981', '#F59E0B', '#EC4899']
+                });
+            }
+
+            // 4. Tampilkan Modal Pemenang
+            openWinnerModal(chosenPair, removedCount);
+
+            // 5. Perbarui Tampilan UI & Roda (sekarang bersih dari anggota yang sudah punya partner)
+            updateUI();
+            drawWheel();
+        }
+
+        /**
+         * MODAL KONTROL
+         */
+        function openWinnerModal(pair, removedCount = 1) {
+            const modal = document.getElementById('winnerModal');
+            const card = document.getElementById('winnerModalCard');
+            
+            document.getElementById('winnerPartner1').textContent = pair.p1;
+            document.getElementById('winnerPartner2').textContent = pair.p2;
+            document.getElementById('winnerRemovedNames').textContent = `${pair.p1} maupun ${pair.p2} (${removedCount} opsi dihapus)`;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            requestAnimationFrame(() => {
+                card.classList.remove('scale-95', 'opacity-0');
+                card.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        function closeWinnerModal() {
+            const modal = document.getElementById('winnerModal');
+            const card = document.getElementById('winnerModalCard');
+
+            card.classList.remove('scale-100', 'opacity-100');
+            card.classList.add('scale-95', 'opacity-0');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 200);
+        }
+
+        function confirmResetAll() {
+            if (isSpinning) return;
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeResetAll() {
+            participants = [];
+            remainingPairs = [];
+            selectedHistory = [];
+            totalInitialPairs = 0;
+            currentAngle = 0;
+            document.getElementById('namesInput').value = '';
+
+            closeResetModal();
+            updateUI();
+            drawWheel();
+            showToast('Semua data berhasil direset.', 'info');
+        }
+
+        /**
+         * UPDATE SELURUH KOMPONEN UI
+         */
+        function updateButtonsState() {
+            const centerBtn = document.getElementById('centerSpinBtn');
+            const mainBtn = document.getElementById('mainSpinBtn');
+            const btnText = document.getElementById('spinBtnText');
+            const statusText = document.getElementById('wheelStatusText');
+
+            const disabled = isSpinning || remainingPairs.length === 0;
+            centerBtn.disabled = disabled;
+            mainBtn.disabled = disabled;
+
+            if (isSpinning) {
+                btnText.textContent = 'Sedang Memutar...';
+                statusText.textContent = 'Mengacak pasangan partner kerja...';
+            } else if (remainingPairs.length === 0) {
+                btnText.textContent = totalInitialPairs > 0 ? 'Semua Kombinasi Selesai' : 'Masukkan Nama Terlebih Dahulu';
+                statusText.textContent = totalInitialPairs > 0 
+                    ? 'Seluruh kemungkinan pasangan sudah terpilih!' 
+                    : 'Isi daftar nama di sebelah kiri untuk membuat roda.';
+            } else {
+                btnText.textContent = `Putar Roda (${remainingPairs.length} Tersisa)`;
+                statusText.textContent = 'Pasangan yang terpilih akan otomatis dihapus dari roda.';
+            }
+        }
+
+        function updateUI() {
+            // 1. Update Badges & Statistik
+            document.getElementById('participantCountBadge').textContent = `${participants.length} Peserta`;
+            document.getElementById('remainingPairsBadge').textContent = `${remainingPairs.length} Pasangan`;
+            document.getElementById('totalInitialCombinations').textContent = `${totalInitialPairs} Pasangan`;
+            document.getElementById('selectedCountBadge').textContent = `${selectedHistory.length} Terpilih`;
+
+            // 2. Update Daftar Kemungkinan Pasangan Tersisa
+            const remainingListEl = document.getElementById('remainingPairsList');
+            if (remainingPairs.length === 0) {
+                remainingListEl.innerHTML = `
+                    <div class="text-center py-6 px-3 border border-dashed border-emerald-200 rounded-xl text-xs text-slate-400">
+                        ${totalInitialPairs > 0 ? 'Semua kemungkinan pasangan sudah terpilih.' : 'Belum ada kombinasi yang dibuat.'}
+                    </div>
+                `;
+            } else {
+                remainingListEl.innerHTML = remainingPairs.map((pair, idx) => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200/80 text-xs group hover:border-fuchsia-300 hover:shadow-xs transition" style="border-left: 4px solid ${pair.color}">
+                        <div class="flex items-center gap-2 truncate">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${pair.color}"></span>
+                            <span class="font-semibold text-slate-700 truncate">${escapeHtml(pair.p1)}</span>
+                            <span class="font-extrabold" style="color: ${pair.color}">&amp;</span>
+                            <span class="font-semibold text-slate-700 truncate">${escapeHtml(pair.p2)}</span>
+                        </div>
+                        <button onclick="removePairManually('${pair.id}')" class="text-slate-400 hover:text-rose-500 p-1 rounded-lg opacity-70 group-hover:opacity-100 transition" title="Hapus kombinasi ini dari roda">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            // 3. Update Riwayat Pasangan Terpilih
+            const historyListEl = document.getElementById('selectedHistoryList');
+            const copyBtn = document.getElementById('copyResultsBtn');
+
+            if (selectedHistory.length === 0) {
+                copyBtn.classList.add('hidden');
+                historyListEl.innerHTML = `
+                    <div class="text-center py-10 px-4 border border-dashed border-amber-200 rounded-2xl text-xs text-slate-400 flex flex-col items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span>Belum ada pasangan partner yang terpilih. Putar roda untuk memulai!</span>
+                    </div>
+                `;
+            } else {
+                copyBtn.classList.remove('hidden');
+                const cardThemes = [
+                    'from-pink-50 via-rose-50/70 to-amber-50 border-pink-200',
+                    'from-indigo-50 via-purple-50/70 to-pink-50 border-indigo-200',
+                    'from-emerald-50 via-teal-50/70 to-cyan-50 border-emerald-200',
+                    'from-amber-50 via-orange-50/70 to-yellow-50 border-amber-200'
+                ];
+                historyListEl.innerHTML = selectedHistory.map((item, idx) => {
+                    const theme = cardThemes[idx % cardThemes.length];
+                    return `
+                    <div class="p-3 rounded-xl bg-gradient-to-r ${theme} border flex items-center justify-between gap-2 shadow-2xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-lg text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs" style="background-color: ${item.color || '#F59E0B'}">
+                                #${item.order}
+                            </span>
+                            <div class="truncate">
+                                <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">
+                                    ${escapeHtml(item.p1)} <span class="font-extrabold" style="color: ${item.color || '#D97706'}">&amp;</span> ${escapeHtml(item.p2)}
+                                </div>
+                                <div class="text-[11px] text-slate-500">Terpilih pukul ${item.timestamp}</div>
+                            </div>
+                        </div>
+                    </div>
+                `}).join('');
+            }
+
+            updateButtonsState();
+        }
+
+        // Hapus pasangan tertentu secara manual jika dibutuhkan
+        function removePairManually(id) {
+            if (isSpinning) return;
+            remainingPairs = remainingPairs.filter(p => p.id !== id);
+            updateUI();
+            drawWheel();
+            showToast('Kombinasi dihapus dari roda putar.', 'info');
+        }
+
+        // Salin daftar hasil ke clipboard
+        function copySelectedHistory() {
+            if (selectedHistory.length === 0) return;
+
+            // Urutkan dari #1 sampai terbaru
+            const ordered = [...selectedHistory].reverse();
+            const textLines = [
+                'DAFTAR PARTNER KERJA TERPILIH:',
+                ...ordered.map(item => `${item.order}. ${item.p1} & ${item.p2}`)
+            ];
+            const finalStr = textLines.join('\n');
+
+            // Gunakan textarea sementara + execCommand('copy') agar kompatibel dengan iFrame
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = finalStr;
+            tempTextarea.style.position = 'fixed';
+            tempTextarea.style.left = '-9999px';
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast('Daftar partner terpilih berhasil disalin ke clipboard!', 'success');
+            } catch (err) {
+                showToast('Gagal menyalin teks.', 'error');
+            }
+            document.body.removeChild(tempTextarea);
+        }
+
+        // Helper keamanan XSS untuk nama inputan user
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Event Listeners Inisialisasi & Resize
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSampleData(); // Muat contoh awal agar roda langsung terlihat menarik & siap dicoba
+            requestAnimationFrame(() => {
+                resizeCanvas();
+            });
+        });
+    </script>
+</body>
+</html>
