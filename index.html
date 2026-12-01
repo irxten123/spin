@@ -345,6 +345,7 @@
         let currentAngle = 0;           // Sudut rotasi roda saat ini (radian)
         let isSpinning = false;         // Status apakah roda sedang berputar
         let lastTickIndex = -1;         // Indeks segmen terakhir untuk memicu efek suara klik
+        let soundEnabled = true;        // Status efek suara (aktif/nonaktif)
         // Palet Warna Cerah, Vibran & Pelangi untuk Segmen Roda
         const WHEEL_COLORS = [
             '#FF3B6B', // Vibrant Coral Pink
@@ -703,9 +704,9 @@
                 }
             } catch (e) {}
 
-            // Tentukan durasi putaran (4 - 5.5 detik) dan total sudut rotasi acak
-            const spinDuration = 4200 + Math.random() * 1200; // ms
-            const extraSpins = (5 + Math.floor(Math.random() * 4)) * Math.PI * 2; // 5 sampai 8 putaran penuh
+            // Tentukan durasi putaran yang lebih cepat (1.8 - 2.3 detik) dan total sudut rotasi acak
+            const spinDuration = 1800 + Math.random() * 500; // ms
+            const extraSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2; // 5 sampai 7 putaran penuh
             const randomOffset = Math.random() * Math.PI * 2;
             
             const startAngle = currentAngle;
@@ -716,37 +717,45 @@
             const arcAngle = (Math.PI * 2) / numSegments;
 
             function animateSpin(now) {
-                const elapsed = now - startTime;
-                const progress = Math.min(elapsed / spinDuration, 1);
+                try {
+                    const elapsed = now - startTime;
+                    const progress = Math.min(elapsed / spinDuration, 1);
 
-                // Quartic Ease-Out: melambat secara sangat halus di akhir
-                const easeOut = 1 - Math.pow(1 - progress, 4);
-                currentAngle = startAngle + (targetAngle - startAngle) * easeOut;
+                    // Cubic Ease-Out: melambat lebih sigap sehingga tidak terlalu lama menunggu di akhir
+                    const easeOut = 1 - Math.pow(1 - progress, 3);
+                    currentAngle = startAngle + (targetAngle - startAngle) * easeOut;
 
-                // Deteksi perpindahan segmen di bawah pointer (sudut 0 radian / arah jam 3) untuk efek suara tick
-                const normalizedAngle = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-                const pointerAngle = (Math.PI * 2 - normalizedAngle) % (Math.PI * 2);
-                const currentSegIndex = Math.floor(pointerAngle / arcAngle) % numSegments;
+                    // Deteksi perpindahan segmen di bawah pointer (sudut 0 radian / arah jam 3) untuk efek suara tick
+                    const normalizedAngle = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                    const pointerAngle = (Math.PI * 2 - normalizedAngle) % (Math.PI * 2);
+                    const currentSegIndex = Math.floor(pointerAngle / arcAngle) % numSegments;
 
-                if (currentSegIndex !== lastTickIndex) {
-                    lastTickIndex = currentSegIndex;
-                    playTickSound();
-                    
-                    // Animasi kecil pada jarum pointer
-                    const pointerEl = document.getElementById('wheelPointer');
-                    pointerEl.classList.remove('pointer-tick');
-                    void pointerEl.offsetWidth; // trigger reflow
-                    pointerEl.classList.add('pointer-tick');
-                }
+                    if (currentSegIndex !== lastTickIndex) {
+                        lastTickIndex = currentSegIndex;
+                        playTickSound();
+                        
+                        // Animasi kecil pada jarum pointer
+                        const pointerEl = document.getElementById('wheelPointer');
+                        if (pointerEl) {
+                            pointerEl.classList.remove('pointer-tick');
+                            void pointerEl.offsetWidth; // trigger reflow
+                            pointerEl.classList.add('pointer-tick');
+                        }
+                    }
 
-                drawWheel();
+                    drawWheel();
 
-                if (progress < 1) {
-                    requestAnimationFrame(animateSpin);
-                } else {
-                    // Putaran Selesai!
+                    if (progress < 1) {
+                        requestAnimationFrame(animateSpin);
+                    } else {
+                        // Putaran Selesai!
+                        isSpinning = false;
+                        handleWinnerSelection(currentSegIndex);
+                    }
+                } catch (err) {
+                    console.error('Error saat animasi roda:', err);
                     isSpinning = false;
-                    handleWinnerSelection(currentSegIndex);
+                    updateButtonsState();
                 }
             }
 
